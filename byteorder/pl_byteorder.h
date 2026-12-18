@@ -9,8 +9,15 @@
  *   bytes 03 E8:  pl_byteorder_get_u16be -> 1000,  pl_byteorder_get_u16le -> 59395
  *   pl_byteorder_put_u16be(p, 1000) writes 03 E8
  *
- * Names are pl_byteorder_<get|put>_<type><width><le|be>: type u is unsigned, width 16, 24, 32
- * or 64 bits. A 24-bit value travels in a uint32_t.
+ * Names are pl_byteorder_<get|put>_<type><width><le|be>:
+ *
+ *   type   u  unsigned                 widths 16, 24, 32, 64
+ *          i  signed, two's complement widths 16, 24, 32, 64
+ *          f  IEEE 754 binary float    widths 32, 64
+ *
+ * A 24-bit value travels in a uint32_t or int32_t; a signed one is sign-extended from bit 23.
+ * The f64 functions exist only where double is IEEE 754 binary64 (PL_BYTEORDER_HAS_F64 is 1);
+ * on AVR double is 32 bits and they are absent.
  *
  * Bytes are assembled with shifts, so the buffer needs no alignment. Each byte is widened to
  * the value's unsigned type before it is shifted: a uint8_t would otherwise be promoted to
@@ -23,11 +30,22 @@
 #define PL_BYTEORDER_H
 
 #include <assert.h>
+#include <float.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+static_assert(sizeof(float) == 4 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
+              "pl_byteorder: float must be IEEE 754 binary32");
+
+#if DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024
+#define PL_BYTEORDER_HAS_F64 1
+#else
+#define PL_BYTEORDER_HAS_F64 0
 #endif
 
 /* -------------------------------------------------------------------------------------------
@@ -189,6 +207,220 @@ static inline void pl_byteorder_put_u64be(uint8_t *p, uint64_t v)
     p[6] = (uint8_t)(v >> 8);
     p[7] = (uint8_t)v;
 }
+
+/* -------------------------------------------------------------------------------------------
+ * Signed
+ *
+ * A get reads the unsigned value and copies its bits into the signed type. intN_t is two's
+ * complement by definition (C11 7.20.1.1), so the copy is defined for every value, where a
+ * cast of an unsigned value above INTN_MAX would be implementation-defined. A put converts to
+ * the unsigned type, which C defines as reduction modulo 2^N.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Reads p[0..1] as a little-endian 16-bit two's-complement value. */
+static inline int16_t pl_byteorder_get_i16le(const uint8_t *p)
+{
+    const uint16_t u = pl_byteorder_get_u16le(p);
+    int16_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..1] as a big-endian 16-bit two's-complement value. */
+static inline int16_t pl_byteorder_get_i16be(const uint8_t *p)
+{
+    const uint16_t u = pl_byteorder_get_u16be(p);
+    int16_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Writes v to p[0..1], little-endian, two's complement. */
+static inline void pl_byteorder_put_i16le(uint8_t *p, int16_t v)
+{
+    pl_byteorder_put_u16le(p, (uint16_t)v);
+}
+
+/** Writes v to p[0..1], big-endian, two's complement. */
+static inline void pl_byteorder_put_i16be(uint8_t *p, int16_t v)
+{
+    pl_byteorder_put_u16be(p, (uint16_t)v);
+}
+
+/** Sign-extends a 24-bit two's-complement value in the low bits of u. Not part of the API. */
+static inline int32_t pl_byteorder_sign_extend_24_(uint32_t u)
+{
+    if (u & 0x800000u) {
+        u |= 0xFF000000u;
+    }
+    int32_t v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..2] as a little-endian 24-bit two's-complement value, sign-extended. */
+static inline int32_t pl_byteorder_get_i24le(const uint8_t *p)
+{
+    return pl_byteorder_sign_extend_24_(pl_byteorder_get_u24le(p));
+}
+
+/** Reads p[0..2] as a big-endian 24-bit two's-complement value, sign-extended. */
+static inline int32_t pl_byteorder_get_i24be(const uint8_t *p)
+{
+    return pl_byteorder_sign_extend_24_(pl_byteorder_get_u24be(p));
+}
+
+/** Writes v to p[0..2], little-endian, two's complement. v must lie in [-2^23, 2^23 - 1]. */
+static inline void pl_byteorder_put_i24le(uint8_t *p, int32_t v)
+{
+    assert(v >= -8388608L && v <= 8388607L);
+    pl_byteorder_put_u24le(p, (uint32_t)v & 0xFFFFFFu);
+}
+
+/** Writes v to p[0..2], big-endian, two's complement. v must lie in [-2^23, 2^23 - 1]. */
+static inline void pl_byteorder_put_i24be(uint8_t *p, int32_t v)
+{
+    assert(v >= -8388608L && v <= 8388607L);
+    pl_byteorder_put_u24be(p, (uint32_t)v & 0xFFFFFFu);
+}
+
+/** Reads p[0..3] as a little-endian 32-bit two's-complement value. */
+static inline int32_t pl_byteorder_get_i32le(const uint8_t *p)
+{
+    const uint32_t u = pl_byteorder_get_u32le(p);
+    int32_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..3] as a big-endian 32-bit two's-complement value. */
+static inline int32_t pl_byteorder_get_i32be(const uint8_t *p)
+{
+    const uint32_t u = pl_byteorder_get_u32be(p);
+    int32_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Writes v to p[0..3], little-endian, two's complement. */
+static inline void pl_byteorder_put_i32le(uint8_t *p, int32_t v)
+{
+    pl_byteorder_put_u32le(p, (uint32_t)v);
+}
+
+/** Writes v to p[0..3], big-endian, two's complement. */
+static inline void pl_byteorder_put_i32be(uint8_t *p, int32_t v)
+{
+    pl_byteorder_put_u32be(p, (uint32_t)v);
+}
+
+/** Reads p[0..7] as a little-endian 64-bit two's-complement value. */
+static inline int64_t pl_byteorder_get_i64le(const uint8_t *p)
+{
+    const uint64_t u = pl_byteorder_get_u64le(p);
+    int64_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..7] as a big-endian 64-bit two's-complement value. */
+static inline int64_t pl_byteorder_get_i64be(const uint8_t *p)
+{
+    const uint64_t u = pl_byteorder_get_u64be(p);
+    int64_t        v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Writes v to p[0..7], little-endian, two's complement. */
+static inline void pl_byteorder_put_i64le(uint8_t *p, int64_t v)
+{
+    pl_byteorder_put_u64le(p, (uint64_t)v);
+}
+
+/** Writes v to p[0..7], big-endian, two's complement. */
+static inline void pl_byteorder_put_i64be(uint8_t *p, int64_t v)
+{
+    pl_byteorder_put_u64be(p, (uint64_t)v);
+}
+
+/* -------------------------------------------------------------------------------------------
+ * IEEE 754 floats: the value's bit pattern, moved with memcpy
+ * ------------------------------------------------------------------------------------------- */
+
+/** Reads p[0..3] as a little-endian IEEE 754 binary32 value. */
+static inline float pl_byteorder_get_f32le(const uint8_t *p)
+{
+    const uint32_t u = pl_byteorder_get_u32le(p);
+    float          v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..3] as a big-endian IEEE 754 binary32 value. */
+static inline float pl_byteorder_get_f32be(const uint8_t *p)
+{
+    const uint32_t u = pl_byteorder_get_u32be(p);
+    float          v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Writes v to p[0..3] as little-endian IEEE 754 binary32. */
+static inline void pl_byteorder_put_f32le(uint8_t *p, float v)
+{
+    uint32_t u;
+    memcpy(&u, &v, sizeof u);
+    pl_byteorder_put_u32le(p, u);
+}
+
+/** Writes v to p[0..3] as big-endian IEEE 754 binary32. */
+static inline void pl_byteorder_put_f32be(uint8_t *p, float v)
+{
+    uint32_t u;
+    memcpy(&u, &v, sizeof u);
+    pl_byteorder_put_u32be(p, u);
+}
+
+#if PL_BYTEORDER_HAS_F64
+
+static_assert(sizeof(double) == 8, "pl_byteorder: binary64 double must be 8 bytes");
+
+/** Reads p[0..7] as a little-endian IEEE 754 binary64 value. */
+static inline double pl_byteorder_get_f64le(const uint8_t *p)
+{
+    const uint64_t u = pl_byteorder_get_u64le(p);
+    double         v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Reads p[0..7] as a big-endian IEEE 754 binary64 value. */
+static inline double pl_byteorder_get_f64be(const uint8_t *p)
+{
+    const uint64_t u = pl_byteorder_get_u64be(p);
+    double         v;
+    memcpy(&v, &u, sizeof v);
+    return v;
+}
+
+/** Writes v to p[0..7] as little-endian IEEE 754 binary64. */
+static inline void pl_byteorder_put_f64le(uint8_t *p, double v)
+{
+    uint64_t u;
+    memcpy(&u, &v, sizeof u);
+    pl_byteorder_put_u64le(p, u);
+}
+
+/** Writes v to p[0..7] as big-endian IEEE 754 binary64. */
+static inline void pl_byteorder_put_f64be(uint8_t *p, double v)
+{
+    uint64_t u;
+    memcpy(&u, &v, sizeof u);
+    pl_byteorder_put_u64be(p, u);
+}
+
+#endif /* PL_BYTEORDER_HAS_F64 */
 
 #ifdef __cplusplus
 }
