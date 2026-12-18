@@ -26,7 +26,7 @@ option(PL_BUILD_TESTS "Build pl's tests (host only)" ${pl_tests_default})
 add_library(pl_warnings INTERFACE)
 target_compile_options(pl_warnings INTERFACE
     -Wall -Wextra -Wshadow -Wdouble-promotion -Wpedantic -Wstrict-prototypes
-    -Wmissing-prototypes
+    -Wmissing-prototypes -Wconversion
     $<$<BOOL:${PL_WARNINGS_AS_ERRORS}>:-Werror>)
 
 # pl_add_module(<name> HEADERS <file>... [SOURCES <file>...]), called from the module's folder:
