@@ -22,7 +22,8 @@
  * Bytes are assembled with shifts, so the buffer needs no alignment. Each byte is widened to
  * the value's unsigned type before it is shifted: a uint8_t would otherwise be promoted to
  * int, and on AVR, where int is 16 bits, 0xFF << 8 already overflows it. On targets with
- * unaligned access the compiler turns the shifts into one load or store.
+ * unaligned access the compiler turns a get into one load (Cortex-M4: ldr, plus rev for big
+ * endian) and, from -O2, a put into one store; at -Os, GCC 14 keeps a put's byte stores.
  *
  * p must not be NULL.
  */
