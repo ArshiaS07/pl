@@ -1,0 +1,112 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
+    },
+    {
+      "name": "host",
+      "displayName": "Host, GCC, AddressSanitizer + UBSan, tests",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "PL_SANITIZERS": "address,undefined"
+      }
+    },
+    {
+      "name": "host-clang",
+      "displayName": "Host, Clang, AddressSanitizer + UBSan, tests",
+      "inherits": "host",
+      "cacheVariables": { "CMAKE_C_COMPILER": "clang" }
+    },
+    {
+      "name": "cortex-m4",
+      "displayName": "STM32F4 (Cortex-M4F), arm-none-eabi-gcc, build only",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi-cortex-m4.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
+    },
+    {
+      "name": "avr",
+      "displayName": "ATmega128A, avr-gcc, build only",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/avr-atmega128a.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
+    },
+    {
+      "name": "tidy",
+      "displayName": "Host, Clang, clang-tidy on every file",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_CLANG_TIDY": "clang-tidy"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host", "configurePreset": "host" },
+    { "name": "host-clang", "configurePreset": "host-clang" },
+    { "name": "cortex-m4", "configurePreset": "cortex-m4" },
+    { "name": "avr", "configurePreset": "avr" },
+    { "name": "tidy", "configurePreset": "tidy" }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "host-clang",
+      "inherits": "host",
+      "configurePreset": "host-clang"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "host",
+      "steps": [
+        { "type": "configure", "name": "host" },
+        { "type": "build", "name": "host" },
+        { "type": "test", "name": "host" }
+      ]
+    },
+    {
+      "name": "host-clang",
+      "steps": [
+        { "type": "configure", "name": "host-clang" },
+        { "type": "build", "name": "host-clang" },
+        { "type": "test", "name": "host-clang" }
+      ]
+    },
+    {
+      "name": "cortex-m4",
+      "steps": [
+        { "type": "configure", "name": "cortex-m4" },
+        { "type": "build", "name": "cortex-m4" }
+      ]
+    },
+    {
+      "name": "avr",
+      "steps": [
+        { "type": "configure", "name": "avr" },
+        { "type": "build", "name": "avr" }
+      ]
+    },
+    {
+      "name": "tidy",
+      "steps": [
+        { "type": "configure", "name": "tidy" },
+        { "type": "build", "name": "tidy" }
+      ]
+    }
+  ]
+}

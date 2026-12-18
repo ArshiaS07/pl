@@ -15,6 +15,39 @@ A module joins `pl` when it has no platform code, does one job, has a project
 that uses it, and stands alone. Drivers, serial ports, timers and logging
 belong elsewhere.
 
+## Build and test
+
+CMake 3.25 or later and Ninja. Each workflow preset configures, builds and, on
+the host, runs the tests:
+
+```sh
+cmake --workflow --preset host         # GCC, AddressSanitizer + UBSan, tests
+cmake --workflow --preset host-clang   # Clang, the same
+cmake --workflow --preset cortex-m4    # arm-none-eabi-gcc, STM32F4, build only
+cmake --workflow --preset avr          # avr-gcc, ATmega128A, build only
+cmake --workflow --preset tidy         # clang-tidy on every file
+```
+
+Formatting and file checks run on every commit through pre-commit
+(`pre-commit install` once per clone).
+
+## Use in a project
+
+Add `pl` as a git submodule and link the modules you need:
+
+```cmake
+if(NOT TARGET pl::check)
+    add_subdirectory(external/pl)
+endif()
+target_link_libraries(app PRIVATE pl::<module>)
+```
+
+Inside a project that already provides `pl`, the `if` keeps a second copy out.
+Warnings, sanitizers and tests stay with `pl`'s own build.
+
+`pl::check` (`check/pl_check.h`) holds the assertions `pl`'s tests use; the
+tests of other projects can use it too.
+
 ## Licence
 
 MIT (`LICENSE`).
