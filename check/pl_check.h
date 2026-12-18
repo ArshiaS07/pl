@@ -9,9 +9,22 @@
 #ifndef PL_CHECK_H
 #define PL_CHECK_H
 
+#include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 static int pl_check_failures;
+
+/** Prints a label and n bytes in hexadecimal to stderr; used by PL_CHECK_MEM_EQ. */
+static inline void pl_check_print_bytes_(const char *label, const void *p, size_t n)
+{
+    const unsigned char *b = (const unsigned char *)p;
+    (void)fprintf(stderr, "    %s", label);
+    for (size_t i = 0; i < n; ++i) {
+        (void)fprintf(stderr, " %02X", (unsigned)b[i]);
+    }
+    (void)fputc('\n', stderr);
+}
 
 /** Fails if cond is false. */
 #define PL_CHECK(cond)                                                                             \
@@ -34,6 +47,21 @@ static int pl_check_failures;
             (void)fprintf(stderr,                                                                  \
                           "%s:%d: PL_CHECK_EQ(%s, %s) failed: %llu (0x%llx) != %llu (0x%llx)\n",   \
                           __FILE__, __LINE__, #actual, #expected, pl_a_, pl_a_, pl_e_, pl_e_);     \
+            ++pl_check_failures;                                                                   \
+        }                                                                                          \
+    } while (0)
+
+/** Fails if the first len bytes of two buffers differ; prints both in hexadecimal. */
+#define PL_CHECK_MEM_EQ(actual, expected, len)                                                     \
+    do {                                                                                           \
+        const void  *pl_ma_ = (actual);                                                            \
+        const void  *pl_me_ = (expected);                                                          \
+        const size_t pl_mn_ = (len);                                                               \
+        if (memcmp(pl_ma_, pl_me_, pl_mn_) != 0) {                                                 \
+            (void)fprintf(stderr, "%s:%d: PL_CHECK_MEM_EQ(%s, %s, %s) failed\n", __FILE__,         \
+                          __LINE__, #actual, #expected, #len);                                     \
+            pl_check_print_bytes_("actual:  ", pl_ma_, pl_mn_);                                    \
+            pl_check_print_bytes_("expected:", pl_me_, pl_mn_);                                    \
             ++pl_check_failures;                                                                   \
         }                                                                                          \
     } while (0)
