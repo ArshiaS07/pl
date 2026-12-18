@@ -78,3 +78,4 @@ if(PL_BUILD_TESTS)
 endif()
 
 add_subdirectory(check)
+add_subdirectory(byteorder)

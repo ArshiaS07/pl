@@ -7,7 +7,13 @@ a project takes only the modules it uses.
 
 ## Modules
 
-None yet. Planned: `byteorder`, `crc`, `ringbuf`, `cobs`.
+Each module is a folder with its headers, sources and tests.
+
+| Module | Target | What it does |
+|---|---|---|
+| `byteorder` | `pl::byteorder` | Values in byte buffers, little- or big-endian, at any alignment |
+
+Planned: `crc`, `ringbuf`, `cobs`.
 
 ## What belongs here
 
