@@ -1,0 +1,31 @@
+# Hygiene, and every workflow preset a developer runs, on each push and pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx pre-commit run --all-files --show-diff-on-failure
+
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [host, host-clang, cortex-m4, avr, tidy]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build gcc-arm-none-eabi gcc-avr avr-libc
+          uv tool install clang-tidy==22.1.8
+          uv tool dir --bin >> "$GITHUB_PATH"
+      - run: cmake --workflow --preset ${{ matrix.preset }}
