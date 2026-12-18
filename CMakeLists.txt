@@ -1,7 +1,7 @@
-# pl: platform-free C modules. Each module is a library target with a
-# namespaced alias, pl::<module>, so a project links only the modules it uses. Warnings,
-# sanitizers and tests apply to pl's own targets and are never passed on to a project that
-# adds pl as a subdirectory.
+# pl: platform-free C modules. Each module is a folder with its
+# headers, sources and tests, and a library target with a namespaced alias, pl::<module>, so a
+# project links only the modules it uses. Warnings, sanitizers, header checks and tests apply to
+# pl's own build and are never passed on to a project that adds pl as a subdirectory.
 
 cmake_minimum_required(VERSION 3.25)
 project(pl VERSION 0.1.0 LANGUAGES C)
@@ -13,6 +13,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 option(PL_WARNINGS_AS_ERRORS "Treat warnings in pl's own targets as errors" ${PROJECT_IS_TOP_LEVEL})
 set(PL_SANITIZERS "" CACHE STRING "Sanitizers for pl's tests, e.g. address,undefined or thread")
+option(PL_CHECK_HEADERS "Compile each public header on its own" ${PROJECT_IS_TOP_LEVEL})
 
 if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_CROSSCOMPILING)
     set(pl_tests_default ON)
@@ -28,11 +29,44 @@ target_compile_options(pl_warnings INTERFACE
     -Wmissing-prototypes
     $<$<BOOL:${PL_WARNINGS_AS_ERRORS}>:-Werror>)
 
-# Test assertions, for pl's tests and for the tests of projects that use pl. Not a module.
-add_library(pl_check INTERFACE)
-add_library(pl::check ALIAS pl_check)
-target_include_directories(pl_check INTERFACE check)
-target_compile_features(pl_check INTERFACE c_std_11)
+# pl_add_module(<name> HEADERS <file>... [SOURCES <file>...]), called from the module's folder:
+# the library pl_<name>, alias pl::<name>, whose include directory is that folder. Without
+# sources the module is header-only (an INTERFACE library). With PL_CHECK_HEADERS, each header
+# is also compiled alone, from a generated file that includes only it: this proves the header
+# includes what it uses, and is what compiles a header-only module for a cross target.
+function(pl_add_module name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "HEADERS;SOURCES")
+    if(arg_SOURCES)
+        add_library(pl_${name} STATIC ${arg_SOURCES})
+        target_include_directories(pl_${name} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_features(pl_${name} PUBLIC c_std_11)
+        target_link_libraries(pl_${name} PRIVATE pl_warnings)
+    else()
+        add_library(pl_${name} INTERFACE)
+        target_include_directories(pl_${name} INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_features(pl_${name} INTERFACE c_std_11)
+    endif()
+    add_library(pl::${name} ALIAS pl_${name})
+
+    if(PL_CHECK_HEADERS)
+        foreach(header IN LISTS arg_HEADERS)
+            cmake_path(GET header STEM stem)
+            set(source ${CMAKE_CURRENT_BINARY_DIR}/header_check/${stem}.c)
+            file(CONFIGURE OUTPUT ${source} CONTENT "#include \"${header}\"\n")
+            add_library(${stem}_header_check OBJECT ${source})
+            target_link_libraries(${stem}_header_check PRIVATE pl::${name} pl_warnings)
+        endforeach()
+    endif()
+endfunction()
+
+# pl_add_test(<name> [LIBRARIES <target>...]), called from a module's folder: builds <name>.c
+# there and registers it with CTest.
+function(pl_add_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "LIBRARIES")
+    add_executable(${name} ${name}.c)
+    target_link_libraries(${name} PRIVATE pl::check pl_warnings ${arg_LIBRARIES})
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
 
 if(PL_BUILD_TESTS)
     if(PL_SANITIZERS)
@@ -41,5 +75,6 @@ if(PL_BUILD_TESTS)
         add_link_options(-fsanitize=${PL_SANITIZERS})
     endif()
     enable_testing()
-    add_subdirectory(tests)
 endif()
+
+add_subdirectory(check)

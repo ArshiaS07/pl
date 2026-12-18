@@ -1,5 +1,5 @@
 /**
- * @file  test_check.c
+ * @file  test_pl_check.c
  * @brief pl_check.h counts failed checks and turns them into a failing result.
  *
  * The two failures below are deliberate and print to stderr; the test passes when exactly
