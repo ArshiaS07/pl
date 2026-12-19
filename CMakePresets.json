@@ -29,15 +29,22 @@
       "name": "cortex-m4",
       "displayName": "STM32F4 (Cortex-M4F), arm-none-eabi-gcc, build only",
       "inherits": "base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi-cortex-m4.cmake",
+      "toolchainFile": "${sourceDir}/external/tools/cmake/toolchains/arm-none-eabi-cortex-m4.cmake",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
     },
     {
       "name": "avr",
       "displayName": "ATmega128A, avr-gcc, build only",
       "inherits": "base",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/avr-atmega128a.cmake",
+      "toolchainFile": "${sourceDir}/external/tools/cmake/toolchains/avr-atmega128a.cmake",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
+    },
+    {
+      "name": "stm32f407",
+      "displayName": "STM32F407 board through the debug probe, tests run with probe-rs",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/external/tools/cmake/targets/stm32f407.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PL_BUILD_TESTS": "ON" }
     },
     {
       "name": "tidy",
@@ -55,6 +62,7 @@
     { "name": "host-clang", "configurePreset": "host-clang" },
     { "name": "cortex-m4", "configurePreset": "cortex-m4" },
     { "name": "avr", "configurePreset": "avr" },
+    { "name": "stm32f407", "configurePreset": "stm32f407" },
     { "name": "tidy", "configurePreset": "tidy" }
   ],
   "testPresets": [
@@ -68,6 +76,12 @@
       "name": "host-clang",
       "inherits": "host",
       "configurePreset": "host-clang"
+    },
+    {
+      "name": "stm32f407",
+      "configurePreset": "stm32f407",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "jobs": 1, "timeout": 300 }
     }
   ],
   "workflowPresets": [
@@ -99,6 +113,14 @@
       "steps": [
         { "type": "configure", "name": "avr" },
         { "type": "build", "name": "avr" }
+      ]
+    },
+    {
+      "name": "stm32f407",
+      "steps": [
+        { "type": "configure", "name": "stm32f407" },
+        { "type": "build", "name": "stm32f407" },
+        { "type": "test", "name": "stm32f407" }
       ]
     },
     {

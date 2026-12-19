@@ -23,6 +23,8 @@ jobs:
         preset: [host, host-clang, cortex-m4, avr, tidy]
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false

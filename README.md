@@ -24,14 +24,19 @@ belong elsewhere.
 
 ## Build and test
 
-CMake 3.25 or later and Ninja. Each workflow preset configures, builds and, on
-the host, runs the tests:
+Clone with `--recurse-submodules` (or run `git submodule update --init` in a
+clone): the toolchain files and the target test support come from the
+`tools` repository, in `external/tools`.
+
+CMake 3.25 or later and Ninja. Each workflow preset configures, builds and,
+where it says so, runs the tests:
 
 ```sh
 cmake --workflow --preset host         # GCC, AddressSanitizer + UBSan, tests
 cmake --workflow --preset host-clang   # Clang, the same
 cmake --workflow --preset cortex-m4    # arm-none-eabi-gcc, STM32F4, build only
 cmake --workflow --preset avr          # avr-gcc, ATmega128A, build only
+cmake --workflow --preset stm32f407    # the tests on an STM32F407 board, through the debug probe and probe-rs
 cmake --workflow --preset tidy         # clang-tidy on every file
 ```
 
