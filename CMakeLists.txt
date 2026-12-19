@@ -94,3 +94,4 @@ endif()
 
 add_subdirectory(check)
 add_subdirectory(byteorder)
+add_subdirectory(crc)

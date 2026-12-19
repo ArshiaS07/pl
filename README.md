@@ -12,8 +12,9 @@ Each module is a folder with its headers, sources and tests.
 | Module | Target | What it does |
 |---|---|---|
 | `byteorder` | `pl::byteorder` | Values in byte buffers, little- or big-endian, at any alignment |
+| `crc` | `pl::crc` | CRCs of width 1 to 32, described by the standard parameter model |
 
-Planned: `crc`, `ringbuf`, `cobs`.
+Planned: `ringbuf`, `cobs`.
 
 ## What belongs here
 
