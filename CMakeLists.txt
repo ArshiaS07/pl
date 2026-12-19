@@ -60,11 +60,16 @@ function(pl_add_module name)
 endfunction()
 
 # pl_add_test(<name> [LIBRARIES <target>...]), called from a module's folder: builds <name>.c
-# there and registers it with CTest.
+# there and registers it with CTest. When a target file from the tools repository defined
+# tools::test_support (startup, exit reporting), it is linked in, and CTest runs the program on
+# that target through the file's CMAKE_CROSSCOMPILING_EMULATOR.
 function(pl_add_test name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "LIBRARIES")
     add_executable(${name} ${name}.c)
     target_link_libraries(${name} PRIVATE pl::check pl_warnings ${arg_LIBRARIES})
+    if(TARGET tools::test_support)
+        target_link_libraries(${name} PRIVATE tools::test_support)
+    endif()
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
@@ -73,6 +78,10 @@ endfunction()
 # passes when the program prints a failed assertion; the program calls pl_check_expect_assert()
 # so that the assert's abort() ends it with a normal exit.
 function(pl_add_assert_test name)
+    # Host only: the case is chosen by argv, which the target runners do not pass.
+    if(CMAKE_CROSSCOMPILING)
+        return()
+    endif()
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "CASES;LIBRARIES")
     add_executable(${name} ${name}.c)
     target_link_libraries(${name} PRIVATE pl::check pl_warnings ${arg_LIBRARIES})
