@@ -5,6 +5,12 @@ if(PL_BUILD_TESTS)
     pl_add_test(test_pl_ringbuf LIBRARIES pl::ringbuf)
     pl_add_test(test_pl_ringbuf_model LIBRARIES pl::ringbuf)
 
+    # An interrupt against the main loop, on targets whose test support has the periodic
+    # interrupt (embedded-tools).
+    if(TARGET tools::test_support)
+        pl_add_test(test_pl_ringbuf_irq LIBRARIES pl::ringbuf)
+    endif()
+
     # Two threads; on the host only. A lost byte makes the consumer wait forever, so the test
     # has a time limit; it takes about 0.1 s under ThreadSanitizer.
     if(NOT CMAKE_CROSSCOMPILING)

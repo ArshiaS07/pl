@@ -13,8 +13,9 @@ Each module is a folder with its headers, sources and tests.
 |---|---|---|
 | `byteorder` | `pl::byteorder` | Values in byte buffers, little- or big-endian, at any alignment |
 | `crc` | `pl::crc` | CRCs of width 1 to 32, described by the standard parameter model |
+| `ringbuf` | `pl::ringbuf` | A byte ring buffer for one producer and one consumer (an interrupt and the main loop, or two threads), without locks |
 
-Planned: `ringbuf`, `cobs`.
+Planned: `cobs`.
 
 ## What belongs here
 
