@@ -47,6 +47,13 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PL_BUILD_TESTS": "ON" }
     },
     {
+      "name": "avr-sim",
+      "displayName": "AVR in simavr (ATmega1284P), tests run in simulation",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/external/tools/cmake/targets/avr-sim.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PL_BUILD_TESTS": "ON" }
+    },
+    {
       "name": "tidy",
       "displayName": "Host, Clang, clang-tidy on every file",
       "inherits": "base",
@@ -63,6 +70,7 @@
     { "name": "cortex-m4", "configurePreset": "cortex-m4" },
     { "name": "avr", "configurePreset": "avr" },
     { "name": "stm32f407", "configurePreset": "stm32f407" },
+    { "name": "avr-sim", "configurePreset": "avr-sim" },
     { "name": "tidy", "configurePreset": "tidy" }
   ],
   "testPresets": [
@@ -82,6 +90,12 @@
       "configurePreset": "stm32f407",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error", "jobs": 1, "timeout": 300 }
+    },
+    {
+      "name": "avr-sim",
+      "configurePreset": "avr-sim",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "timeout": 120 }
     }
   ],
   "workflowPresets": [
@@ -121,6 +135,14 @@
         { "type": "configure", "name": "stm32f407" },
         { "type": "build", "name": "stm32f407" },
         { "type": "test", "name": "stm32f407" }
+      ]
+    },
+    {
+      "name": "avr-sim",
+      "steps": [
+        { "type": "configure", "name": "avr-sim" },
+        { "type": "build", "name": "avr-sim" },
+        { "type": "test", "name": "avr-sim" }
       ]
     },
     {

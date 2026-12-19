@@ -37,6 +37,7 @@ cmake --workflow --preset host-clang   # Clang, the same
 cmake --workflow --preset cortex-m4    # arm-none-eabi-gcc, STM32F4, build only
 cmake --workflow --preset avr          # avr-gcc, ATmega128A, build only
 cmake --workflow --preset stm32f407    # the tests on an STM32F407 board, through the debug probe and probe-rs
+cmake --workflow --preset avr-sim      # the tests on an AVR in simavr (ATmega1284P)
 cmake --workflow --preset tidy         # clang-tidy on every file
 ```
 

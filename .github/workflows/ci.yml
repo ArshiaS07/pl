@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [host, host-clang, cortex-m4, avr, tidy]
+        preset: [host, host-clang, cortex-m4, avr, avr-sim, tidy]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,7 +31,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build gcc-arm-none-eabi gcc-avr avr-libc
+          sudo apt-get install -y ninja-build gcc-arm-none-eabi gcc-avr avr-libc simavr
           uv tool install clang-tidy==22.1.8
           uv tool dir --bin >> "$GITHUB_PATH"
       - run: cmake --workflow --preset ${{ matrix.preset }}
