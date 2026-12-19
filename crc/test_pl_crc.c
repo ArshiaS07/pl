@@ -93,11 +93,73 @@ static void test_empty(void)
     }
 }
 
+/*
+ * A message followed by its own CRC leaves the catalogue's residue: finalize, then xorout undone.
+ * The CRC goes after the message in the order its bits are sent: low byte first for a reflected
+ * CRC (Modbus RTU sends CRC-16/MODBUS this way), high byte first otherwise. Only whole-byte CRCs
+ * with refin equal to refout can be appended so.
+ */
+static void test_residue(void)
+{
+    size_t tested = 0;
+
+    for (size_t i = 0; i < CATALOGUE_LEN; ++i) {
+        const catalogue_entry_t *e = &catalogue[i];
+        if (e->model.width % 8u != 0u || e->model.refin != e->model.refout) {
+            continue;
+        }
+        uint8_t      codeword[CHECK_LEN + 4u];
+        const size_t n = e->model.width / 8u;
+        memcpy(codeword, check_message, CHECK_LEN);
+        for (size_t k = 0; k < n; ++k) {
+            const size_t shift = e->model.refout ? 8u * k : 8u * (n - 1u - k);
+            codeword[CHECK_LEN + k] = (uint8_t)(e->check >> shift);
+        }
+        const uint32_t reg =
+            pl_crc_update(&e->model, pl_crc_init(&e->model), codeword, CHECK_LEN + n);
+        const uint32_t residue = pl_crc_finalize(&e->model, reg) ^ e->model.xorout;
+        if (residue != e->residue) {
+            (void)fprintf(stderr, "%s, residue:\n", e->name);
+        }
+        PL_CHECK_EQ(residue, e->residue);
+        ++tested;
+    }
+    PL_CHECK(tested > 0u);
+}
+
+/* The named models match their catalogue entries field by field. */
+static void test_named(void)
+{
+    static const struct {
+        const pl_crc_model_t *model;
+        const char           *name;
+    } cases[] = {
+        {&pl_crc_16_modbus, "CRC-16/MODBUS"},
+        {&pl_crc_16_ibm_3740, "CRC-16/IBM-3740"},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
+        const pl_crc_model_t    *m = cases[i].model;
+        const catalogue_entry_t *e = find(cases[i].name);
+        PL_CHECK(e != NULL);
+        if (e != NULL) {
+            PL_CHECK_EQ(m->width, e->model.width);
+            PL_CHECK_EQ(m->poly, e->model.poly);
+            PL_CHECK_EQ(m->init, e->model.init);
+            PL_CHECK_EQ(m->refin, e->model.refin);
+            PL_CHECK_EQ(m->refout, e->model.refout);
+            PL_CHECK_EQ(m->xorout, e->model.xorout);
+            check_crc(e, pl_crc_compute(m, check_message, CHECK_LEN), "named model");
+        }
+    }
+}
+
 int main(void)
 {
     test_whole();
     test_split();
     test_bytewise();
     test_empty();
+    test_residue();
+    test_named();
     return PL_CHECK_RESULT();
 }

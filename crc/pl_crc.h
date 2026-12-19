@@ -45,6 +45,18 @@ typedef struct {
     uint32_t xorout; /**< XORed into the register at the end */
 } pl_crc_model_t;
 
+/**
+ * CRC-16/MODBUS: width 16, poly 0x8005, init 0xFFFF, refin, refout, xorout 0x0000; check value
+ * 0x4B37. Modbus RTU sends it low byte first.
+ */
+extern const pl_crc_model_t pl_crc_16_modbus;
+
+/**
+ * CRC-16/IBM-3740, also listed as CRC-16/CCITT-FALSE and CRC-16/AUTOSAR: width 16, poly
+ * 0x1021, init 0xFFFF, no reflection, xorout 0x0000; check value 0x29B1.
+ */
+extern const pl_crc_model_t pl_crc_16_ibm_3740;
+
 /** The register before any data. */
 uint32_t pl_crc_init(const pl_crc_model_t *m);
 

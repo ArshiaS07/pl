@@ -17,6 +17,20 @@
 
 #include <assert.h>
 
+const pl_crc_model_t pl_crc_16_modbus = {.width = 16u,
+                                         .poly = 0x8005u,
+                                         .init = 0xFFFFu,
+                                         .refin = true,
+                                         .refout = true,
+                                         .xorout = 0x0000u};
+
+const pl_crc_model_t pl_crc_16_ibm_3740 = {.width = 16u,
+                                           .poly = 0x1021u,
+                                           .init = 0xFFFFu,
+                                           .refin = false,
+                                           .refout = false,
+                                           .xorout = 0x0000u};
+
 /** The low width bits set; width 1 to 32. */
 static uint32_t low_bits(unsigned width)
 {
