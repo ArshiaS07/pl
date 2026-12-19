@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [host, host-clang, cortex-m4, avr, avr-sim, tidy]
+        preset: [host, host-clang, host-tsan, cortex-m4, avr, avr-sim, tidy]
     steps:
       - uses: actions/checkout@v7
         with:

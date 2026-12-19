@@ -4,6 +4,14 @@ pl_add_module(ringbuf HEADERS pl_ringbuf.h SOURCES pl_ringbuf.c)
 if(PL_BUILD_TESTS)
     pl_add_test(test_pl_ringbuf LIBRARIES pl::ringbuf)
     pl_add_test(test_pl_ringbuf_model LIBRARIES pl::ringbuf)
+
+    # Two threads; on the host only. A lost byte makes the consumer wait forever, so the test
+    # has a time limit; it takes about 0.1 s under ThreadSanitizer.
+    if(NOT CMAKE_CROSSCOMPILING)
+        find_package(Threads REQUIRED)
+        pl_add_test(test_pl_ringbuf_threads LIBRARIES pl::ringbuf Threads::Threads)
+        set_tests_properties(test_pl_ringbuf_threads PROPERTIES TIMEOUT 60)
+    endif()
     pl_add_assert_test(test_pl_ringbuf_asserts LIBRARIES pl::ringbuf
         CASES init_null_rb init_null_storage capacity_0 capacity_6 put_null_rb write_null_rb
               write_null_src write_all_null_rb write_all_null_src reserve_null_rb

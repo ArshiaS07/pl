@@ -34,6 +34,7 @@ where it says so, runs the tests:
 ```sh
 cmake --workflow --preset host         # GCC, AddressSanitizer + UBSan, tests
 cmake --workflow --preset host-clang   # Clang, the same
+cmake --workflow --preset host-tsan    # GCC, ThreadSanitizer, tests
 cmake --workflow --preset cortex-m4    # arm-none-eabi-gcc, STM32F4, build only
 cmake --workflow --preset avr          # avr-gcc, ATmega128A, build only
 cmake --workflow --preset stm32f407    # the tests on an STM32F407 board, through the debug probe and probe-rs

@@ -26,6 +26,12 @@
       "cacheVariables": { "CMAKE_C_COMPILER": "clang" }
     },
     {
+      "name": "host-tsan",
+      "displayName": "Host, GCC, ThreadSanitizer, tests",
+      "inherits": "host",
+      "cacheVariables": { "PL_SANITIZERS": "thread" }
+    },
+    {
       "name": "cortex-m4",
       "displayName": "STM32F4 (Cortex-M4F), arm-none-eabi-gcc, build only",
       "inherits": "base",
@@ -67,6 +73,7 @@
   "buildPresets": [
     { "name": "host", "configurePreset": "host" },
     { "name": "host-clang", "configurePreset": "host-clang" },
+    { "name": "host-tsan", "configurePreset": "host-tsan" },
     { "name": "cortex-m4", "configurePreset": "cortex-m4" },
     { "name": "avr", "configurePreset": "avr" },
     { "name": "stm32f407", "configurePreset": "stm32f407" },
@@ -84,6 +91,11 @@
       "name": "host-clang",
       "inherits": "host",
       "configurePreset": "host-clang"
+    },
+    {
+      "name": "host-tsan",
+      "inherits": "host",
+      "configurePreset": "host-tsan"
     },
     {
       "name": "stm32f407",
@@ -113,6 +125,14 @@
         { "type": "configure", "name": "host-clang" },
         { "type": "build", "name": "host-clang" },
         { "type": "test", "name": "host-clang" }
+      ]
+    },
+    {
+      "name": "host-tsan",
+      "steps": [
+        { "type": "configure", "name": "host-tsan" },
+        { "type": "build", "name": "host-tsan" },
+        { "type": "test", "name": "host-tsan" }
       ]
     },
     {
