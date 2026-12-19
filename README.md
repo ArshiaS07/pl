@@ -26,7 +26,7 @@ belong elsewhere.
 
 Clone with `--recurse-submodules` (or run `git submodule update --init` in a
 clone): the toolchain files and the target test support come from the
-`tools` repository, in `external/tools`.
+`embedded-tools` repository, in `external/embedded-tools`.
 
 CMake 3.25 or later and Ninja. Each workflow preset configures, builds and,
 where it says so, runs the tests:

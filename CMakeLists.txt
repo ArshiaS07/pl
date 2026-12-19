@@ -60,7 +60,7 @@ function(pl_add_module name)
 endfunction()
 
 # pl_add_test(<name> [LIBRARIES <target>...]), called from a module's folder: builds <name>.c
-# there and registers it with CTest. When a target file from the tools repository defined
+# there and registers it with CTest. When a target file from the embedded-tools repository defined
 # tools::test_support (startup, exit reporting), it is linked in, and CTest runs the program on
 # that target through the file's CMAKE_CROSSCOMPILING_EMULATOR.
 function(pl_add_test name)
