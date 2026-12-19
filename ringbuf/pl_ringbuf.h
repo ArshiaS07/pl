@@ -17,12 +17,19 @@
  * hand-over is itself ordered (a thread join, or an interrupt disabled before the main loop
  * takes over).
  *
- *   producer      pl_ringbuf_put(), pl_ringbuf_write(), pl_ringbuf_write_all()
- *   consumer      pl_ringbuf_get(), pl_ringbuf_read()
+ *   producer      pl_ringbuf_put(), pl_ringbuf_write(), pl_ringbuf_write_all(),
+ *                 pl_ringbuf_reserve() and pl_ringbuf_commit()
+ *   consumer      pl_ringbuf_get(), pl_ringbuf_read(),
+ *                 pl_ringbuf_peek() and pl_ringbuf_consume()
  *   either side   pl_ringbuf_count(), pl_ringbuf_space(), pl_ringbuf_capacity()
  *
  * A block written or read in one call is published with one index store: the other side sees
  * all of it or none of it.
+ *
+ * reserve and commit let the producer fill the ring in place (a DMA transfer in, a formatter);
+ * peek and consume let the consumer use the bytes in place (a DMA transfer out, a parser). A
+ * region is contiguous, so near the end of the storage it is shorter than the free space or the
+ * data; the next call gives the rest, from the start of the storage.
  *
  * pl_ringbuf_init() must not run while either side uses the ring.
  *
@@ -67,6 +74,18 @@ size_t pl_ringbuf_write(pl_ringbuf_t *rb, const void *src, size_t len);
 bool pl_ringbuf_write_all(pl_ringbuf_t *rb, const void *src, size_t len);
 
 /**
+ * Producer: the largest contiguous free region, from where the next byte goes. Sets *dst to its
+ * start and returns its length, 0 if the ring is full. Write into it, then pl_ringbuf_commit().
+ */
+size_t pl_ringbuf_reserve(pl_ringbuf_t *rb, uint8_t **dst);
+
+/**
+ * Producer: publishes the first len bytes of the region pl_ringbuf_reserve() gave. len is at
+ * most that region's length.
+ */
+void pl_ringbuf_commit(pl_ringbuf_t *rb, size_t len);
+
+/**
  * Consumer: takes the oldest byte into *byte. Returns false, and changes nothing, if the ring is
  * empty.
  */
@@ -77,6 +96,18 @@ bool pl_ringbuf_get(pl_ringbuf_t *rb, uint8_t *byte);
  * len is 0.
  */
 size_t pl_ringbuf_read(pl_ringbuf_t *rb, void *dst, size_t len);
+
+/**
+ * Consumer: the largest contiguous run of data, from the oldest byte. Sets *src to its start and
+ * returns its length, 0 if the ring is empty. Use the bytes, then pl_ringbuf_consume().
+ */
+size_t pl_ringbuf_peek(const pl_ringbuf_t *rb, const uint8_t **src);
+
+/**
+ * Consumer: releases the first len bytes of the run pl_ringbuf_peek() gave. len is at most that
+ * run's length.
+ */
+void pl_ringbuf_consume(pl_ringbuf_t *rb, size_t len);
 
 /**
  * Bytes in the ring: at least this many when the consumer asks (only it removes bytes), at most

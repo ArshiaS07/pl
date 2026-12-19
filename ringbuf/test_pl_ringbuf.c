@@ -155,6 +155,90 @@ static void test_write_all(size_t start)
     check_guards();
 }
 
+/* Where index lies in the storage, and how many bytes from there to its end. */
+static uint8_t *slot(size_t index)
+{
+    return memory + GUARD + (index & (CAPACITY - 1u));
+}
+
+static size_t to_end(size_t index)
+{
+    return CAPACITY - (index & (CAPACITY - 1u));
+}
+
+/*
+ * Fills the ring region by region: the first byte alone, then each region whole. Each region
+ * starts where the next byte goes and is cut by the free space or by the end of the storage.
+ */
+static void test_reserve_commit(size_t start)
+{
+    pl_ringbuf_t rb;
+    uint8_t     *dst = NULL;
+    uint8_t      next_in = 0x40u;
+    uint8_t      byte = 0u;
+    size_t       n = 0u;
+
+    setup(&rb, start);
+    PL_CHECK_EQ(pl_ringbuf_reserve(&rb, &dst), to_end(start));
+    PL_CHECK(dst == slot(start));
+    dst[0] = next_in++;
+    pl_ringbuf_commit(&rb, 1u);
+    PL_CHECK_EQ(pl_ringbuf_count(&rb), 1u);
+
+    while ((n = pl_ringbuf_reserve(&rb, &dst)) != 0u) {
+        const size_t index = start + pl_ringbuf_count(&rb);
+        const size_t space = pl_ringbuf_space(&rb);
+        PL_CHECK(dst == slot(index));
+        PL_CHECK_EQ(n, space < to_end(index) ? space : to_end(index));
+        for (size_t i = 0; i < n; ++i) {
+            dst[i] = next_in++;
+        }
+        pl_ringbuf_commit(&rb, n);
+    }
+    PL_CHECK_EQ(pl_ringbuf_count(&rb), CAPACITY);
+    pl_ringbuf_commit(&rb, 0u);
+
+    for (size_t i = 0; i < CAPACITY; ++i) {
+        PL_CHECK(pl_ringbuf_get(&rb, &byte));
+        PL_CHECK_EQ(byte, 0x40u + i);
+    }
+    check_guards();
+}
+
+/* Drains a full ring run by run, the same way. */
+static void test_peek_consume(size_t start)
+{
+    pl_ringbuf_t   rb;
+    uint8_t        in[CAPACITY];
+    const uint8_t *src = NULL;
+    uint8_t        next_out = 0x50u;
+    size_t         n = 0u;
+
+    fill_pattern(in, sizeof in, 0x50u);
+    setup(&rb, start);
+    PL_CHECK(pl_ringbuf_write_all(&rb, in, sizeof in));
+
+    PL_CHECK_EQ(pl_ringbuf_peek(&rb, &src), to_end(start));
+    PL_CHECK(src == slot(start));
+    PL_CHECK_EQ(src[0], next_out++);
+    pl_ringbuf_consume(&rb, 1u);
+    PL_CHECK_EQ(pl_ringbuf_count(&rb), CAPACITY - 1u);
+
+    while ((n = pl_ringbuf_peek(&rb, &src)) != 0u) {
+        const size_t count = pl_ringbuf_count(&rb);
+        const size_t index = start + (CAPACITY - count);
+        PL_CHECK(src == slot(index));
+        PL_CHECK_EQ(n, count < to_end(index) ? count : to_end(index));
+        for (size_t i = 0; i < n; ++i) {
+            PL_CHECK_EQ(src[i], next_out++);
+        }
+        pl_ringbuf_consume(&rb, n);
+    }
+    PL_CHECK_EQ(pl_ringbuf_count(&rb), 0u);
+    pl_ringbuf_consume(&rb, 0u);
+    check_guards();
+}
+
 static void test_capacity_one(void)
 {
     pl_ringbuf_t rb;
@@ -184,6 +268,8 @@ int main(void)
         test_storage_wrap(starts[i].start);
         test_write_read(starts[i].start);
         test_write_all(starts[i].start);
+        test_reserve_commit(starts[i].start);
+        test_peek_consume(starts[i].start);
         if (pl_check_failures != failures) {
             (void)fprintf(stderr, "  (indices %s)\n", starts[i].name);
         }

@@ -39,6 +39,18 @@ static size_t min_size(size_t a, size_t b)
     return a < b ? a : b;
 }
 
+/** Producer: the length of the contiguous free region at head. */
+static size_t free_run(const pl_ringbuf_t *rb, size_t head)
+{
+    return min_size(space_from(rb, head), to_end(rb, head));
+}
+
+/** Consumer: the length of the contiguous data at tail. */
+static size_t data_run(const pl_ringbuf_t *rb, size_t tail)
+{
+    return min_size(count_from(rb, tail), to_end(rb, tail));
+}
+
 /** Producer: copies n bytes, no more than the free space, and publishes them. */
 static void copy_in(pl_ringbuf_t *rb, size_t head, const uint8_t *src, size_t n)
 {
@@ -117,6 +129,28 @@ bool pl_ringbuf_write_all(pl_ringbuf_t *rb, const void *src, size_t len)
     return true;
 }
 
+size_t pl_ringbuf_reserve(pl_ringbuf_t *rb, uint8_t **dst)
+{
+    assert(rb != NULL);
+    assert(dst != NULL);
+
+    const size_t head = atomic_load_explicit(&rb->head, memory_order_relaxed);
+
+    *dst = &rb->buf[head & rb->mask];
+    return free_run(rb, head);
+}
+
+void pl_ringbuf_commit(pl_ringbuf_t *rb, size_t len)
+{
+    assert(rb != NULL);
+
+    const size_t head = atomic_load_explicit(&rb->head, memory_order_relaxed);
+
+    /* The consumer may free space meanwhile, which never shortens the region. */
+    assert(len <= free_run(rb, head));
+    atomic_store_explicit(&rb->head, head + len, memory_order_release);
+}
+
 bool pl_ringbuf_get(pl_ringbuf_t *rb, uint8_t *byte)
 {
     assert(rb != NULL);
@@ -142,6 +176,28 @@ size_t pl_ringbuf_read(pl_ringbuf_t *rb, void *dst, size_t len)
 
     copy_out(rb, tail, dst, n);
     return n;
+}
+
+size_t pl_ringbuf_peek(const pl_ringbuf_t *rb, const uint8_t **src)
+{
+    assert(rb != NULL);
+    assert(src != NULL);
+
+    const size_t tail = atomic_load_explicit(&rb->tail, memory_order_relaxed);
+
+    *src = &rb->buf[tail & rb->mask];
+    return data_run(rb, tail);
+}
+
+void pl_ringbuf_consume(pl_ringbuf_t *rb, size_t len)
+{
+    assert(rb != NULL);
+
+    const size_t tail = atomic_load_explicit(&rb->tail, memory_order_relaxed);
+
+    /* The producer may add data meanwhile, which never shortens the run. */
+    assert(len <= data_run(rb, tail));
+    atomic_store_explicit(&rb->tail, tail + len, memory_order_release);
 }
 
 size_t pl_ringbuf_count(const pl_ringbuf_t *rb)

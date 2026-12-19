@@ -5,6 +5,9 @@ if(PL_BUILD_TESTS)
     pl_add_test(test_pl_ringbuf LIBRARIES pl::ringbuf)
     pl_add_assert_test(test_pl_ringbuf_asserts LIBRARIES pl::ringbuf
         CASES init_null_rb init_null_storage capacity_0 capacity_6 put_null_rb write_null_rb
-              write_null_src write_all_null_rb write_all_null_src get_null_rb get_null_byte
-              read_null_rb read_null_dst count_null_rb space_null_rb capacity_null_rb)
+              write_null_src write_all_null_rb write_all_null_src reserve_null_rb
+              reserve_null_dst commit_null_rb commit_past_free commit_past_end get_null_rb
+              get_null_byte read_null_rb read_null_dst peek_null_rb peek_null_src
+              consume_null_rb consume_past_data consume_past_end count_null_rb space_null_rb
+              capacity_null_rb)
 endif()
