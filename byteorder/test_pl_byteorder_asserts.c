@@ -1,32 +1,21 @@
 /**
  * @file  test_pl_byteorder_asserts.c
  * @brief The range asserts of the 24-bit puts. The case named by argv[1] passes a value just
- *        outside the range; CTest expects the assertion message (byteorder/CMakeLists.txt).
- *
- * A failed assert prints its message and calls abort(). CTest fails any test that ends by a
- * signal, whatever it printed, so SIGABRT ends the program with a normal exit here and CTest
- * judges by the message alone.
+ *        outside the range; the test passes when the assert fires (pl_add_assert_test).
  */
 #include "pl_byteorder.h"
+#include "pl_check.h"
 
-#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-
-static void exit_on_abort(int sig)
-{
-    (void)sig;
-    _Exit(0);
-}
 
 int main(int argc, char **argv)
 {
     uint8_t     buf[3];
     const char *c = argc > 1 ? argv[1] : "";
 
-    (void)signal(SIGABRT, exit_on_abort);
+    pl_check_expect_assert();
 
     if (strcmp(c, "u24le_above") == 0) {
         pl_byteorder_put_u24le(buf, 0x1000000u);

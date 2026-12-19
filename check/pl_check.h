@@ -9,11 +9,31 @@
 #ifndef PL_CHECK_H
 #define PL_CHECK_H
 
+#include <signal.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int pl_check_failures;
+
+/** SIGABRT handler of pl_check_expect_assert(). */
+static inline void pl_check_exit_on_abort_(int sig)
+{
+    (void)sig;
+    _Exit(0);
+}
+
+/**
+ * For a program that tests an assert. A failed assert prints its message and calls abort();
+ * CTest fails a test that ends by a signal whatever it printed, so this makes SIGABRT end the
+ * program with exit status 0, and CTest judges the test by the assertion message alone
+ * (pl_add_assert_test). Call it first in main().
+ */
+static inline void pl_check_expect_assert(void)
+{
+    (void)signal(SIGABRT, pl_check_exit_on_abort_);
+}
 
 /** Prints a label and n bytes in hexadecimal to stderr; used by PL_CHECK_MEM_EQ. */
 static inline void pl_check_print_bytes_(const char *label, const void *p, size_t n)
@@ -66,7 +86,17 @@ static inline void pl_check_print_bytes_(const char *label, const void *p, size_
         }                                                                                          \
     } while (0)
 
+/**
+ * Exit status for main(): 0 if every check passed, 1 otherwise. A function rather than an
+ * expression, so that pl_check_failures counts as used in a program that includes this header
+ * but runs no check (an assert test).
+ */
+static inline int pl_check_result_(void)
+{
+    return pl_check_failures == 0 ? 0 : 1;
+}
+
 /** Exit status for main(): 0 if every check passed, 1 otherwise. */
-#define PL_CHECK_RESULT() (pl_check_failures == 0 ? 0 : 1)
+#define PL_CHECK_RESULT() pl_check_result_()
 
 #endif /* PL_CHECK_H */

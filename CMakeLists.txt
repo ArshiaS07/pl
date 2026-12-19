@@ -68,6 +68,21 @@ function(pl_add_test name)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
+# pl_add_assert_test(<name> CASES <case>... [LIBRARIES <target>...]), called from a module's
+# folder: builds <name>.c there and registers one test per case, run as `<name> <case>`. Each
+# passes when the program prints a failed assertion; the program calls pl_check_expect_assert()
+# so that the assert's abort() ends it with a normal exit.
+function(pl_add_assert_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "CASES;LIBRARIES")
+    add_executable(${name} ${name}.c)
+    target_link_libraries(${name} PRIVATE pl::check pl_warnings ${arg_LIBRARIES})
+    foreach(case IN LISTS arg_CASES)
+        add_test(NAME ${name}_${case} COMMAND ${name} ${case})
+        set_tests_properties(${name}_${case} PROPERTIES
+                             PASS_REGULAR_EXPRESSION "Assertion .* failed")
+    endforeach()
+endfunction()
+
 if(PL_BUILD_TESTS)
     if(PL_SANITIZERS)
         add_compile_options(-fsanitize=${PL_SANITIZERS} -fno-sanitize-recover=all
