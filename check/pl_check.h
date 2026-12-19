@@ -1,7 +1,7 @@
 /**
  * @file  pl_check.h
- * @brief Test assertions for host tests. A failed check prints its location and the test
- *        goes on; main() returns PL_CHECK_RESULT().
+ * @brief Test assertions, for tests on the host and on targets. A failed check prints its
+ *        location and the test goes on; main() returns PL_CHECK_RESULT().
  *
  * A test program is one translation unit: the failure count is a static variable of this
  * header.
@@ -16,6 +16,9 @@
 #include <string.h>
 
 static int pl_check_failures;
+
+/* Assert tests run on the host only; a C library without SIGABRT (avr-libc) gets no helper. */
+#ifdef SIGABRT
 
 /** SIGABRT handler of pl_check_expect_assert(). */
 static inline void pl_check_exit_on_abort_(int sig)
@@ -35,6 +38,8 @@ static inline void pl_check_expect_assert(void)
     (void)signal(SIGABRT, pl_check_exit_on_abort_);
 }
 
+#endif /* SIGABRT */
+
 /** Prints a label and n bytes in hexadecimal to stderr; used by PL_CHECK_MEM_EQ. */
 static inline void pl_check_print_bytes_(const char *label, const void *p, size_t n)
 {
@@ -44,6 +49,35 @@ static inline void pl_check_print_bytes_(const char *label, const void *p, size_
         (void)fprintf(stderr, " %02X", (unsigned)b[i]);
     }
     (void)fputc('\n', stderr);
+}
+
+/**
+ * Prints v to stderr in decimal and in hexadecimal; used by PL_CHECK_EQ. Digit by digit, because
+ * avr-libc's printf stops at the ll length modifier (its stdio.h, notes on vfprintf).
+ */
+static inline void pl_check_print_ull_(unsigned long long v)
+{
+    char               digits[20];
+    size_t             n = 0;
+    unsigned long long x = v;
+
+    do {
+        digits[n++] = (char)('0' + (int)(x % 10u));
+        x /= 10u;
+    } while (x != 0u);
+    while (n > 0u) {
+        (void)fputc(digits[--n], stderr);
+    }
+    (void)fputs(" (0x", stderr);
+    x = v;
+    do {
+        digits[n++] = "0123456789abcdef"[x & 0xFu];
+        x >>= 4;
+    } while (x != 0u);
+    while (n > 0u) {
+        (void)fputc(digits[--n], stderr);
+    }
+    (void)fputc(')', stderr);
 }
 
 /** Fails if cond is false. */
@@ -64,9 +98,12 @@ static inline void pl_check_print_bytes_(const char *label, const void *p, size_
         const unsigned long long pl_a_ = (unsigned long long)(actual);                             \
         const unsigned long long pl_e_ = (unsigned long long)(expected);                           \
         if (pl_a_ != pl_e_) {                                                                      \
-            (void)fprintf(stderr,                                                                  \
-                          "%s:%d: PL_CHECK_EQ(%s, %s) failed: %llu (0x%llx) != %llu (0x%llx)\n",   \
-                          __FILE__, __LINE__, #actual, #expected, pl_a_, pl_a_, pl_e_, pl_e_);     \
+            (void)fprintf(stderr, "%s:%d: PL_CHECK_EQ(%s, %s) failed: ", __FILE__, __LINE__,       \
+                          #actual, #expected);                                                     \
+            pl_check_print_ull_(pl_a_);                                                            \
+            (void)fputs(" != ", stderr);                                                           \
+            pl_check_print_ull_(pl_e_);                                                            \
+            (void)fputc('\n', stderr);                                                             \
             ++pl_check_failures;                                                                   \
         }                                                                                          \
     } while (0)
