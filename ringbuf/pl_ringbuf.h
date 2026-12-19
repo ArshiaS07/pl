@@ -17,9 +17,12 @@
  * hand-over is itself ordered (a thread join, or an interrupt disabled before the main loop
  * takes over).
  *
- *   producer      pl_ringbuf_put()
- *   consumer      pl_ringbuf_get()
+ *   producer      pl_ringbuf_put(), pl_ringbuf_write(), pl_ringbuf_write_all()
+ *   consumer      pl_ringbuf_get(), pl_ringbuf_read()
  *   either side   pl_ringbuf_count(), pl_ringbuf_space(), pl_ringbuf_capacity()
+ *
+ * A block written or read in one call is published with one index store: the other side sees
+ * all of it or none of it.
  *
  * pl_ringbuf_init() must not run while either side uses the ring.
  *
@@ -52,10 +55,28 @@ void pl_ringbuf_init(pl_ringbuf_t *rb, uint8_t *storage, size_t capacity);
 bool pl_ringbuf_put(pl_ringbuf_t *rb, uint8_t byte);
 
 /**
+ * Producer: appends as many of the len bytes at src as fit, from the first. Returns how many.
+ * src may be NULL when len is 0.
+ */
+size_t pl_ringbuf_write(pl_ringbuf_t *rb, const void *src, size_t len);
+
+/**
+ * Producer: appends the len bytes at src if all of them fit. Returns false, and changes nothing,
+ * otherwise. src may be NULL when len is 0.
+ */
+bool pl_ringbuf_write_all(pl_ringbuf_t *rb, const void *src, size_t len);
+
+/**
  * Consumer: takes the oldest byte into *byte. Returns false, and changes nothing, if the ring is
  * empty.
  */
 bool pl_ringbuf_get(pl_ringbuf_t *rb, uint8_t *byte);
+
+/**
+ * Consumer: takes up to len of the oldest bytes into dst. Returns how many. dst may be NULL when
+ * len is 0.
+ */
+size_t pl_ringbuf_read(pl_ringbuf_t *rb, void *dst, size_t len);
 
 /**
  * Bytes in the ring: at least this many when the consumer asks (only it removes bytes), at most

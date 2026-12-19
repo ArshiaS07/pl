@@ -1,7 +1,8 @@
 /**
  * @file  test_pl_ringbuf.c
- * @brief pl_ringbuf from one context: empty and full, order, the indices passing the end of the
- *        storage and wrapping through SIZE_MAX, and the bytes around the storage left alone.
+ * @brief pl_ringbuf from one context: empty and full, order, bytes and blocks, the indices
+ *        passing the end of the storage and wrapping through SIZE_MAX, and the bytes around the
+ *        storage left alone.
  */
 #include "pl_check.h"
 #include "pl_ringbuf.h"
@@ -102,6 +103,58 @@ static void test_storage_wrap(size_t start)
     check_guards();
 }
 
+/* in[i] = first + i. */
+static void fill_pattern(uint8_t *in, size_t len, uint8_t first)
+{
+    for (size_t i = 0; i < len; ++i) {
+        in[i] = (uint8_t)(first + i);
+    }
+}
+
+static void test_write_read(size_t start)
+{
+    pl_ringbuf_t rb;
+    uint8_t      in[CAPACITY + 2u];
+    uint8_t      out[CAPACITY + 2u];
+
+    fill_pattern(in, sizeof in, 0x20u);
+    memset(out, 0, sizeof out);
+    setup(&rb, start);
+
+    PL_CHECK_EQ(pl_ringbuf_write(&rb, in, 5u), 5u);
+    PL_CHECK_EQ(pl_ringbuf_write(&rb, in + 5, 5u), CAPACITY - 5u); /* the rest fits partly */
+    PL_CHECK_EQ(pl_ringbuf_write(&rb, in, 1u), 0u);
+    PL_CHECK_EQ(pl_ringbuf_write(&rb, NULL, 0u), 0u);
+
+    PL_CHECK_EQ(pl_ringbuf_read(&rb, out, 2u), 2u);
+    PL_CHECK_EQ(pl_ringbuf_read(&rb, out + 2, sizeof out - 2u), CAPACITY - 2u);
+    PL_CHECK_MEM_EQ(out, in, CAPACITY);
+    PL_CHECK_EQ(pl_ringbuf_read(&rb, out, 1u), 0u);
+    PL_CHECK_EQ(pl_ringbuf_read(&rb, NULL, 0u), 0u);
+    check_guards();
+}
+
+static void test_write_all(size_t start)
+{
+    pl_ringbuf_t rb;
+    uint8_t      in[CAPACITY];
+    uint8_t      out[CAPACITY];
+
+    fill_pattern(in, sizeof in, 0x30u);
+    memset(out, 0, sizeof out);
+    setup(&rb, start);
+
+    PL_CHECK(pl_ringbuf_write_all(&rb, in, 6u));
+    PL_CHECK(!pl_ringbuf_write_all(&rb, in + 6, 3u));
+    PL_CHECK_EQ(pl_ringbuf_count(&rb), 6u);
+    PL_CHECK(pl_ringbuf_write_all(&rb, in + 6, 2u));
+    PL_CHECK(pl_ringbuf_write_all(&rb, NULL, 0u));
+
+    PL_CHECK_EQ(pl_ringbuf_read(&rb, out, sizeof out), CAPACITY);
+    PL_CHECK_MEM_EQ(out, in, CAPACITY);
+    check_guards();
+}
+
 static void test_capacity_one(void)
 {
     pl_ringbuf_t rb;
@@ -129,6 +182,8 @@ int main(void)
         test_empty(starts[i].start);
         test_fill_and_drain(starts[i].start);
         test_storage_wrap(starts[i].start);
+        test_write_read(starts[i].start);
+        test_write_all(starts[i].start);
         if (pl_check_failures != failures) {
             (void)fprintf(stderr, "  (indices %s)\n", starts[i].name);
         }

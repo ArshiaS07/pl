@@ -33,6 +33,18 @@ int main(int argc, char **argv)
 
     if (strcmp(c, "put_null_rb") == 0) {
         (void)pl_ringbuf_put(NULL, 0u);
+    } else if (strcmp(c, "write_null_rb") == 0) {
+        (void)pl_ringbuf_write(NULL, storage, 1u);
+    } else if (strcmp(c, "write_null_src") == 0) {
+        (void)pl_ringbuf_write(&rb, NULL, 1u);
+    } else if (strcmp(c, "write_all_null_rb") == 0) {
+        (void)pl_ringbuf_write_all(NULL, storage, 1u);
+    } else if (strcmp(c, "write_all_null_src") == 0) {
+        (void)pl_ringbuf_write_all(&rb, NULL, 1u);
+    } else if (strcmp(c, "read_null_rb") == 0) {
+        (void)pl_ringbuf_read(NULL, storage, 1u);
+    } else if (strcmp(c, "read_null_dst") == 0) {
+        (void)pl_ringbuf_read(&rb, NULL, 1u);
     } else if (strcmp(c, "get_null_rb") == 0) {
         (void)pl_ringbuf_get(NULL, &byte);
     } else if (strcmp(c, "get_null_byte") == 0) {
