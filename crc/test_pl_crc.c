@@ -136,6 +136,7 @@ static void test_named(void)
     } cases[] = {
         {&pl_crc_16_modbus, "CRC-16/MODBUS"},
         {&pl_crc_16_ibm_3740, "CRC-16/IBM-3740"},
+        {&pl_crc_32_iso_hdlc, "CRC-32/ISO-HDLC"},
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
         const pl_crc_model_t    *m = cases[i].model;

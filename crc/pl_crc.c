@@ -31,6 +31,13 @@ const pl_crc_model_t pl_crc_16_ibm_3740 = {.width = 16u,
                                            .refout = false,
                                            .xorout = 0x0000u};
 
+const pl_crc_model_t pl_crc_32_iso_hdlc = {.width = 32u,
+                                           .poly = 0x04C11DB7u,
+                                           .init = 0xFFFFFFFFu,
+                                           .refin = true,
+                                           .refout = true,
+                                           .xorout = 0xFFFFFFFFu};
+
 /** The low width bits set; width 1 to 32. */
 static uint32_t low_bits(unsigned width)
 {

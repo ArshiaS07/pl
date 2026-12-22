@@ -57,6 +57,12 @@ extern const pl_crc_model_t pl_crc_16_modbus;
  */
 extern const pl_crc_model_t pl_crc_16_ibm_3740;
 
+/**
+ * CRC-32/ISO-HDLC, the CRC-32 of Ethernet, PPP and zlib: width 32, poly 0x04C11DB7, init
+ * 0xFFFFFFFF, refin, refout, xorout 0xFFFFFFFF; check value 0xCBF43926.
+ */
+extern const pl_crc_model_t pl_crc_32_iso_hdlc;
+
 /** The register before any data. */
 uint32_t pl_crc_init(const pl_crc_model_t *m);
 
