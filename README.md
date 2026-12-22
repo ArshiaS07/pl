@@ -13,10 +13,9 @@ Each module is a folder with its headers, sources and tests.
 |---|---|---|
 | `atomic` | `pl::atomic` | An atomic object declared in one header for C and C++ |
 | `byteorder` | `pl::byteorder` | Values in byte buffers, little- or big-endian, at any alignment |
+| `cobs` | `pl::cobs` | Consistent Overhead Byte Stuffing: messages without 0x00 bytes, and a decoder for streams of them |
 | `crc` | `pl::crc` | CRCs of width 1 to 32, described by the standard parameter model |
 | `ringbuf` | `pl::ringbuf` | A byte ring buffer for one producer and one consumer (an interrupt and the main loop, or two threads), without locks |
-
-Planned: `cobs`.
 
 ## What belongs here
 
