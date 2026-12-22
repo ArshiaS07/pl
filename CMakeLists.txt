@@ -101,6 +101,7 @@ if(PL_BUILD_TESTS)
     enable_testing()
 endif()
 
+add_subdirectory(atomic)
 add_subdirectory(check)
 add_subdirectory(byteorder)
 add_subdirectory(crc)
