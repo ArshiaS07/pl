@@ -26,6 +26,10 @@
  * A block written or read in one call is published with one index store: the other side sees
  * all of it or none of it.
  *
+ * Fixed-size items: pl_ringbuf_write_all() with the size of the item writes one item or nothing. If
+ * nothing else is written, the ring holds whole items only, and pl_ringbuf_read() with the same size
+ * reads one item or nothing. The item size need not divide the capacity.
+ *
  * reserve and commit let the producer fill the ring in place (a DMA transfer in, a formatter);
  * peek and consume let the consumer use the bytes in place (a DMA transfer out, a parser). A
  * region is contiguous, so near the end of the storage it is shorter than the free space or the

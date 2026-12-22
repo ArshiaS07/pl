@@ -1,8 +1,8 @@
 /**
  * @file  test_pl_ringbuf.c
  * @brief pl_ringbuf from one context: empty and full, order, bytes and blocks, the indices
- *        passing the end of the storage and wrapping through SIZE_MAX, and the bytes around the
- *        storage left alone.
+ *        passing the end of the storage and wrapping through SIZE_MAX, fixed-size items, and the
+ *        bytes around the storage left alone.
  */
 #include "pl_check.h"
 #include "pl_ringbuf.h"
@@ -155,6 +155,41 @@ static void test_write_all(size_t start)
     check_guards();
 }
 
+/*
+ * Items of 3 bytes in a ring of 8: two fit, the third is refused whole although 2 bytes are free, and
+ * items pass the end of the storage at every offset.
+ */
+static void test_items(size_t start)
+{
+    typedef struct {
+        uint8_t kind;
+        uint8_t value[2];
+    } item_t;
+    pl_ringbuf_t rb;
+    uint8_t      next_in = 0u;
+    uint8_t      next_out = 0u;
+
+    setup(&rb, start);
+    for (size_t round = 0; round < CAPACITY; ++round) {
+        item_t item = {0u, {0u, 0u}};
+        for (size_t k = 0; k < CAPACITY / sizeof item; ++k) {
+            item = (item_t){next_in, {(uint8_t)(next_in + 1u), (uint8_t)(next_in + 2u)}};
+            PL_CHECK(pl_ringbuf_write_all(&rb, &item, sizeof item));
+            ++next_in;
+        }
+        PL_CHECK(!pl_ringbuf_write_all(&rb, &item, sizeof item));
+        for (size_t k = 0; k < CAPACITY / sizeof item; ++k) {
+            PL_CHECK_EQ(pl_ringbuf_read(&rb, &item, sizeof item), sizeof item);
+            PL_CHECK_EQ(item.kind, next_out);
+            PL_CHECK_EQ(item.value[0], (uint8_t)(next_out + 1u));
+            PL_CHECK_EQ(item.value[1], (uint8_t)(next_out + 2u));
+            ++next_out;
+        }
+        PL_CHECK_EQ(pl_ringbuf_read(&rb, &item, sizeof item), 0u);
+    }
+    check_guards();
+}
+
 /* Where index lies in the storage, and how many bytes from there to its end. */
 static uint8_t *slot(size_t index)
 {
@@ -268,6 +303,7 @@ int main(void)
         test_storage_wrap(starts[i].start);
         test_write_read(starts[i].start);
         test_write_all(starts[i].start);
+        test_items(starts[i].start);
         test_reserve_commit(starts[i].start);
         test_peek_consume(starts[i].start);
         if (pl_check_failures != failures) {
