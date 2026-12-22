@@ -1,5 +1,6 @@
 # A byte ring buffer for one producer and one consumer, without locks.
 pl_add_module(ringbuf HEADERS pl_ringbuf.h SOURCES pl_ringbuf.c)
+target_link_libraries(pl_ringbuf PUBLIC pl::atomic)
 
 if(PL_BUILD_TESTS)
     pl_add_test(test_pl_ringbuf LIBRARIES pl::ringbuf)

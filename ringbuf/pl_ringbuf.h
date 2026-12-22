@@ -37,22 +37,27 @@
  * __atomic_load_2 and __atomic_store_2, which avr-libc does not provide: the program links its
  * own (the embedded-tools repository has them, in targets/avr/atomic.c).
  *
- * C only: the indices are C11 _Atomic objects. Every function asserts that its pointers are not
- * NULL.
+ * The header serves C and C++ (pl_atomic.h). Every function asserts that its pointers are not NULL.
  */
 #ifndef PL_RINGBUF_H
 #define PL_RINGBUF_H
+
+#include "pl_atomic.h"
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /** A ring. Its fields belong to the functions below. */
 typedef struct {
-    uint8_t       *buf;  /**< storage, capacity bytes */
-    size_t         mask; /**< capacity - 1 */
-    _Atomic size_t head; /**< bytes ever written; stored only by the producer */
-    _Atomic size_t tail; /**< bytes ever read; stored only by the consumer */
+    uint8_t *buf;           /**< storage, capacity bytes */
+    size_t   mask;          /**< capacity - 1 */
+    PL_ATOMIC(size_t) head; /**< bytes ever written; stored only by the producer */
+    PL_ATOMIC(size_t) tail; /**< bytes ever read; stored only by the consumer */
 } pl_ringbuf_t;
 
 /** Sets up rb, empty, on capacity bytes at storage. capacity is a power of two. */
@@ -123,5 +128,9 @@ size_t pl_ringbuf_space(const pl_ringbuf_t *rb);
 
 /** The capacity given to pl_ringbuf_init(). */
 size_t pl_ringbuf_capacity(const pl_ringbuf_t *rb);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* PL_RINGBUF_H */
