@@ -12,6 +12,10 @@ if(PL_BUILD_TESTS)
         pl_add_test(test_pl_ringbuf_irq LIBRARIES pl::ringbuf)
     endif()
 
+    if(PL_CXX)
+        pl_add_test(test_pl_ringbuf_cxx CXX LIBRARIES pl::ringbuf)
+    endif()
+
     # Two threads; on the host only. A lost byte makes the consumer wait forever, so the test
     # has a time limit; it takes about 0.1 s under ThreadSanitizer.
     if(NOT CMAKE_CROSSCOMPILING)

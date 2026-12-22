@@ -15,6 +15,7 @@
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
         "CMAKE_BUILD_TYPE": "Debug",
         "PL_SANITIZERS": "address,undefined"
       }
@@ -23,7 +24,7 @@
       "name": "host-clang",
       "displayName": "Host, Clang, AddressSanitizer + UBSan, tests",
       "inherits": "host",
-      "cacheVariables": { "CMAKE_C_COMPILER": "clang" }
+      "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++" }
     },
     {
       "name": "host-tsan",
@@ -65,6 +66,7 @@
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_C_CLANG_TIDY": "clang-tidy"
       }

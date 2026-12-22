@@ -3,7 +3,7 @@
 Small C building blocks for embedded and host code, free of any platform: no
 HAL, no registers, no operating-system calls. Each module does one job,
 depends only on the C standard library, and is a build target of its own, so
-a project takes only the modules it uses.
+a project takes only the modules it uses. The headers serve C11 and C++20.
 
 ## Modules
 
