@@ -16,6 +16,7 @@ Each module is a folder with its headers, sources and tests.
 | `cobs` | `pl::cobs` | Consistent Overhead Byte Stuffing: messages without 0x00 bytes, and a decoder for streams of them |
 | `crc` | `pl::crc` | CRCs of width 1 to 32, described by the standard parameter model |
 | `ringbuf` | `pl::ringbuf` | A byte ring buffer for one producer and one consumer (an interrupt and the main loop, or two threads), without locks |
+| `rtt` | `pl::rtt` | Output to a debug probe through the memory of the target, in the layout of SEGGER RTT |
 
 ## What belongs here
 
