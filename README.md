@@ -15,14 +15,15 @@ Each module is a folder with its headers, sources and tests.
 | `byteorder` | `pl::byteorder` | Values in byte buffers, little- or big-endian, at any alignment |
 | `cobs` | `pl::cobs` | Consistent Overhead Byte Stuffing: messages without 0x00 bytes, and a decoder for streams of them |
 | `crc` | `pl::crc` | CRCs of width 1 to 32, described by the standard parameter model |
+| `log` | `pl::log` | Log messages of an application, one line of text each, to an output of its choice; lost lines are counted and reported |
 | `ringbuf` | `pl::ringbuf` | A byte ring buffer for one producer and one consumer (an interrupt and the main loop, or two threads), without locks |
 | `rtt` | `pl::rtt` | Output to a debug probe through the memory of the target, in the layout of SEGGER RTT |
 
 ## What belongs here
 
 A module joins `pl` when it has no platform code, does one job, has a project
-that uses it, and stands alone. Drivers, serial ports, timers and logging
-belong elsewhere.
+that uses it, and stands alone. Drivers, serial ports and timers belong
+elsewhere.
 
 ## Build and test
 
