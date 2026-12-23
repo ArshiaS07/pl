@@ -10,7 +10,7 @@
  *           polynomial is shifted up to match. Widths under 8 need no special case: the data
  *           bits below the CRC's bits move up into them one shift at a time.
  *
- * finalize brings the register to the low width bits, reflects it if refin and refout differ,
+ * finish brings the register to the low width bits, reflects it if refin and refout differ,
  * and applies xorout.
  */
 #include "pl_crc.h"
@@ -55,35 +55,35 @@ static uint32_t reflect(uint32_t x, unsigned width)
     return x >> (32u - width);
 }
 
-/** Asserts that m is a valid model (pl_crc.h). Compiles to nothing when asserts are off. */
-static void assert_valid(const pl_crc_model_t *m)
+/** Asserts that the model is valid (pl_crc.h). Compiles to nothing when asserts are off. */
+static void assert_valid(const pl_crc_model_t *model)
 {
-    (void)m;
-    assert(m != NULL);
-    assert(m->width >= 1u && m->width <= 32u);
-    assert((m->poly & ~low_bits(m->width)) == 0u);
-    assert((m->init & ~low_bits(m->width)) == 0u);
-    assert((m->xorout & ~low_bits(m->width)) == 0u);
+    (void)model;
+    assert(model != NULL);
+    assert(model->width >= 1u && model->width <= 32u);
+    assert((model->poly & ~low_bits(model->width)) == 0u);
+    assert((model->init & ~low_bits(model->width)) == 0u);
+    assert((model->xorout & ~low_bits(model->width)) == 0u);
 }
 
-uint32_t pl_crc_init(const pl_crc_model_t *m)
+uint32_t pl_crc_init(const pl_crc_model_t *model)
 {
-    assert_valid(m);
-    if (m->refin) {
-        return reflect(m->init, m->width);
+    assert_valid(model);
+    if (model->refin) {
+        return reflect(model->init, model->width);
     }
-    return m->init << (32u - m->width);
+    return model->init << (32u - model->width);
 }
 
-uint32_t pl_crc_update(const pl_crc_model_t *m, uint32_t reg, const void *data, size_t len)
+uint32_t pl_crc_update(const pl_crc_model_t *model, uint32_t reg, const void *data, size_t len)
 {
-    assert_valid(m);
+    assert_valid(model);
     assert(data != NULL || len == 0u);
 
     const uint8_t *p = (const uint8_t *)data;
 
-    if (m->refin) {
-        const uint32_t poly = reflect(m->poly, m->width);
+    if (model->refin) {
+        const uint32_t poly = reflect(model->poly, model->width);
         for (size_t i = 0; i < len; ++i) {
             reg ^= (uint32_t)p[i];
             for (unsigned bit = 0; bit < 8u; ++bit) {
@@ -91,7 +91,7 @@ uint32_t pl_crc_update(const pl_crc_model_t *m, uint32_t reg, const void *data, 
             }
         }
     } else {
-        const uint32_t poly = m->poly << (32u - m->width);
+        const uint32_t poly = model->poly << (32u - model->width);
         for (size_t i = 0; i < len; ++i) {
             reg ^= (uint32_t)p[i] << 24;
             for (unsigned bit = 0; bit < 8u; ++bit) {
@@ -102,18 +102,18 @@ uint32_t pl_crc_update(const pl_crc_model_t *m, uint32_t reg, const void *data, 
     return reg;
 }
 
-uint32_t pl_crc_finalize(const pl_crc_model_t *m, uint32_t reg)
+uint32_t pl_crc_finish(const pl_crc_model_t *model, uint32_t reg)
 {
-    assert_valid(m);
+    assert_valid(model);
 
-    uint32_t crc = m->refin ? reg : reg >> (32u - m->width);
-    if (m->refin != m->refout) {
-        crc = reflect(crc, m->width);
+    uint32_t crc = model->refin ? reg : reg >> (32u - model->width);
+    if (model->refin != model->refout) {
+        crc = reflect(crc, model->width);
     }
-    return (crc ^ m->xorout) & low_bits(m->width);
+    return (crc ^ model->xorout) & low_bits(model->width);
 }
 
-uint32_t pl_crc_compute(const pl_crc_model_t *m, const void *data, size_t len)
+uint32_t pl_crc_compute(const pl_crc_model_t *model, const void *data, size_t len)
 {
-    return pl_crc_finalize(m, pl_crc_update(m, pl_crc_init(m), data, len));
+    return pl_crc_finish(model, pl_crc_update(model, pl_crc_init(model), data, len));
 }

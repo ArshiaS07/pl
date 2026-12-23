@@ -17,11 +17,11 @@
  * in the catalogue's order, so a catalogue line translates field by field.
  *
  * For a whole buffer, pl_crc_compute(). For data that arrives in pieces, pl_crc_init(), then
- * pl_crc_update() for each piece, then pl_crc_finalize(). The value passed between those three
+ * pl_crc_update() for each piece, then pl_crc_finish(). The value passed between those three
  * is the engine's register, not a CRC: pass it on without interpreting it.
  *
  * The engine works bit by bit, with no table, and keeps no state of its own. Every function
- * asserts that the model is valid: m not NULL, width 1 to 32, and poly, init and xorout within
+ * asserts that the model is valid: model not NULL, width 1 to 32, and poly, init and xorout within
  * width bits.
  */
 #ifndef PL_CRC_H
@@ -64,16 +64,16 @@ extern const pl_crc_model_t pl_crc_16_ibm_3740;
 extern const pl_crc_model_t pl_crc_32_iso_hdlc;
 
 /** The register before any data. */
-uint32_t pl_crc_init(const pl_crc_model_t *m);
+uint32_t pl_crc_init(const pl_crc_model_t *model);
 
 /** The register after len more bytes at data. data may be NULL when len is 0. */
-uint32_t pl_crc_update(const pl_crc_model_t *m, uint32_t reg, const void *data, size_t len);
+uint32_t pl_crc_update(const pl_crc_model_t *model, uint32_t reg, const void *data, size_t len);
 
 /** The CRC of the data that went into reg, in the low width bits. */
-uint32_t pl_crc_finalize(const pl_crc_model_t *m, uint32_t reg);
+uint32_t pl_crc_finish(const pl_crc_model_t *model, uint32_t reg);
 
-/** The CRC of len bytes at data: init, update and finalize in one call. */
-uint32_t pl_crc_compute(const pl_crc_model_t *m, const void *data, size_t len);
+/** The CRC of len bytes at data: init, update and finish in one call. */
+uint32_t pl_crc_compute(const pl_crc_model_t *model, const void *data, size_t len);
 
 #ifdef __cplusplus
 }

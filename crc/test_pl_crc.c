@@ -54,7 +54,7 @@ static void test_split(void)
             uint32_t reg = pl_crc_init(&e->model);
             reg = pl_crc_update(&e->model, reg, check_message, k);
             reg = pl_crc_update(&e->model, reg, check_message + k, CHECK_LEN - k);
-            check_crc(e, pl_crc_finalize(&e->model, reg), "in two pieces");
+            check_crc(e, pl_crc_finish(&e->model, reg), "in two pieces");
         }
     }
 }
@@ -67,7 +67,7 @@ static void test_bytewise(void)
         for (size_t k = 0; k < CHECK_LEN; ++k) {
             reg = pl_crc_update(&e->model, reg, &check_message[k], 1u);
         }
-        check_crc(e, pl_crc_finalize(&e->model, reg), "one byte at a time");
+        check_crc(e, pl_crc_finish(&e->model, reg), "one byte at a time");
     }
 }
 
@@ -94,7 +94,7 @@ static void test_empty(void)
 }
 
 /*
- * A message followed by its own CRC leaves the catalogue's residue: finalize, then xorout undone.
+ * A message followed by its own CRC leaves the catalogue's residue: finish, then xorout undone.
  * The CRC goes after the message in the order its bits are sent: low byte first for a reflected
  * CRC (Modbus RTU sends CRC-16/MODBUS this way), high byte first otherwise. Only whole-byte CRCs
  * with refin equal to refout can be appended so.
@@ -117,7 +117,7 @@ static void test_residue(void)
         }
         const uint32_t reg =
             pl_crc_update(&e->model, pl_crc_init(&e->model), codeword, CHECK_LEN + n);
-        const uint32_t residue = pl_crc_finalize(&e->model, reg) ^ e->model.xorout;
+        const uint32_t residue = pl_crc_finish(&e->model, reg) ^ e->model.xorout;
         if (residue != e->residue) {
             (void)fprintf(stderr, "%s, residue:\n", e->name);
         }
