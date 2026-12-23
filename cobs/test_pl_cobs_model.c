@@ -19,7 +19,7 @@
 #define STREAMS     1000ul
 #define MESSAGE_MAX 600u /* more than two full blocks */
 #define STREAM_MAX  400u
-#define ENCODED_MAX PL_COBS_ENCODED_MAX(MESSAGE_MAX)
+#define ENCODED_MAX PL_COBS_ENCODED_SIZE(MESSAGE_MAX)
 
 /*
  * xorshift32: G. Marsaglia, "Xorshift RNGs", Journal of Statistical Software 8(14), 2003, with
@@ -72,7 +72,7 @@ static void random_fill(uint8_t *dst, size_t len)
     }
 }
 
-/* Encodes block by block. dst holds PL_COBS_ENCODED_MAX(len) bytes. */
+/* Encodes block by block. dst holds PL_COBS_ENCODED_SIZE(len) bytes. */
 static size_t model_encode(uint8_t *dst, const uint8_t *src, size_t len)
 {
     size_t out = 0u;
@@ -97,7 +97,7 @@ static size_t model_encode(uint8_t *dst, const uint8_t *src, size_t len)
 }
 
 /* Decodes one message without delimiter, len > 0. dst holds len bytes. */
-static pl_cobs_result_t model_decode(uint8_t *dst, size_t size, const uint8_t *src, size_t len,
+static pl_cobs_status_t model_decode(uint8_t *dst, size_t size, const uint8_t *src, size_t len,
                                      size_t *decoded)
 {
     size_t out = 0u;
@@ -129,7 +129,7 @@ static void check_message(void)
     static uint8_t expected[ENCODED_MAX];
     static uint8_t buf[ENCODED_MAX];
     const size_t   len = random_upto(MESSAGE_MAX);
-    const size_t   offset = PL_COBS_ENCODED_MAX(len) - len;
+    const size_t   offset = PL_COBS_ENCODED_SIZE(len) - len;
     size_t         decoded = 0u;
 
     random_fill(message, len);
@@ -175,8 +175,8 @@ static void check_stream(void)
 
     while (start < len) {
         size_t           stop = start;           /* the next delimiter */
-        pl_cobs_result_t want = PL_COBS_PENDING; /* consecutive delimiters: no result */
-        pl_cobs_result_t got = PL_COBS_PENDING;
+        pl_cobs_status_t want = PL_COBS_PENDING; /* consecutive delimiters: no status */
+        pl_cobs_status_t got = PL_COBS_PENDING;
         size_t           decoded = 0u;
 
         while (stream[stop] != PL_COBS_DELIMITER) {
@@ -191,12 +191,12 @@ static void check_stream(void)
                 piece = random_upto(30u);
             }
             const size_t           n = piece < stop + 1u - pos ? piece : stop + 1u - pos;
-            const pl_cobs_result_t result = pl_cobs_decoder_write(&dec, stream + pos, n, &used);
+            const pl_cobs_status_t status = pl_cobs_decoder_write(&dec, stream + pos, n, &used);
             pos += used;
             piece -= used;
-            if (result != PL_COBS_PENDING) {
-                PL_CHECK_EQ(got, PL_COBS_PENDING); /* one result per message */
-                got = result;
+            if (status != PL_COBS_PENDING) {
+                PL_CHECK_EQ(got, PL_COBS_PENDING); /* one status per message */
+                got = status;
             } else {
                 PL_CHECK_EQ(used, n);
             }

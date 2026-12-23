@@ -15,12 +15,12 @@
 
 #define UNTOUCHED 0xA5u /* value of bytes that must not be written */
 
-static_assert(PL_COBS_ENCODED_MAX(0u) == 1u, "empty message");
-static_assert(PL_COBS_ENCODED_MAX(1u) == 2u, "one block");
-static_assert(PL_COBS_ENCODED_MAX(254u) == 255u, "one full block");
-static_assert(PL_COBS_ENCODED_MAX(255u) == 257u, "two blocks");
-static_assert(PL_COBS_ENCODED_MAX(508u) == 510u, "two full blocks");
-static_assert(PL_COBS_ENCODED_MAX(509u) == 512u, "three blocks");
+static_assert(PL_COBS_ENCODED_SIZE(0u) == 1u, "empty message");
+static_assert(PL_COBS_ENCODED_SIZE(1u) == 2u, "one block");
+static_assert(PL_COBS_ENCODED_SIZE(254u) == 255u, "one full block");
+static_assert(PL_COBS_ENCODED_SIZE(255u) == 257u, "two blocks");
+static_assert(PL_COBS_ENCODED_SIZE(508u) == 510u, "two full blocks");
+static_assert(PL_COBS_ENCODED_SIZE(509u) == 512u, "three blocks");
 
 typedef struct {
     const char *name;
@@ -77,7 +77,7 @@ static void check_encode(const uint8_t *message, size_t len, const uint8_t *enco
 {
     static uint8_t out[600];
 
-    PL_CHECK(encoded_len <= PL_COBS_ENCODED_MAX(len));
+    PL_CHECK(encoded_len <= PL_COBS_ENCODED_SIZE(len));
     memset(out, UNTOUCHED, sizeof out);
     PL_CHECK_EQ(pl_cobs_encode(out, encoded_len, message, len), encoded_len);
     PL_CHECK_MEM_EQ(out, encoded, encoded_len);
@@ -222,7 +222,7 @@ static void test_in_place(void)
 {
     for (size_t i = 0; i < VECTORS; ++i) {
         const vector_t *v = &vectors[i];
-        const size_t    offset = PL_COBS_ENCODED_MAX(v->len) - v->len;
+        const size_t    offset = PL_COBS_ENCODED_SIZE(v->len) - v->len;
         uint8_t         buf[16];
         size_t          decoded = 0u;
 
@@ -237,7 +237,7 @@ static void test_in_place(void)
 
 /* Result of a stream: every message or error in order, and the input position after it. */
 typedef struct {
-    pl_cobs_result_t result;
+    pl_cobs_status_t status;
     uint8_t          message[4];
     size_t           len;
     size_t           end;
@@ -262,18 +262,18 @@ static void check_stream(pl_cobs_decoder_t *dec, const stream_t *stream, size_t 
         const size_t           rest = stream->len - pos;
         const size_t           n = rest < piece ? rest : piece;
         size_t                 used = 0u;
-        const pl_cobs_result_t result = pl_cobs_decoder_write(dec, stream->bytes + pos, n, &used);
+        const pl_cobs_status_t status = pl_cobs_decoder_write(dec, stream->bytes + pos, n, &used);
         pos += used;
-        if (result == PL_COBS_PENDING) {
+        if (status == PL_COBS_PENDING) {
             PL_CHECK_EQ(used, n);
             continue;
         }
         PL_CHECK(seen < stream->count);
         if (seen < stream->count) {
             const event_t *e = &stream->events[seen];
-            PL_CHECK_EQ(result, e->result);
+            PL_CHECK_EQ(status, e->status);
             PL_CHECK_EQ(pos, e->end);
-            if (result == PL_COBS_OK) {
+            if (status == PL_COBS_OK) {
                 PL_CHECK_EQ(pl_cobs_decoder_len(dec), e->len);
                 PL_CHECK_MEM_EQ(stream_buf, e->message, e->len);
             }
@@ -319,7 +319,7 @@ static void test_stream(void)
     }
 }
 
-/* Input before the next delimiter is discarded without a result, from every state. */
+/* Input before the next delimiter is discarded without a status, from every state. */
 static void test_resync(void)
 {
     static const uint8_t  bytes[] = {0x02, 0x11, 0x00, 0x03, 0x22, 0x33, 0x00};
@@ -376,7 +376,7 @@ static void test_change_buffer(void)
     PL_CHECK_EQ(bufs[1], 0x22u);
 }
 
-/* Without input there is no result, and used is set. */
+/* Without input there is no status, and used is set. */
 static void test_no_input(void)
 {
     pl_cobs_decoder_t dec;

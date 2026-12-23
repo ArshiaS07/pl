@@ -123,7 +123,7 @@ size_t pl_cobs_decoder_len(const pl_cobs_decoder_t *dec)
 }
 
 /** Appends a byte to the decoded message. */
-static pl_cobs_result_t append(pl_cobs_decoder_t *dec, uint8_t byte)
+static pl_cobs_status_t append(pl_cobs_decoder_t *dec, uint8_t byte)
 {
     if (dec->len == dec->size) {
         pl_cobs_decoder_resync(dec);
@@ -134,7 +134,7 @@ static pl_cobs_result_t append(pl_cobs_decoder_t *dec, uint8_t byte)
     return PL_COBS_PENDING;
 }
 
-pl_cobs_result_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte)
+pl_cobs_status_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte)
 {
     assert(dec != NULL);
 
@@ -169,7 +169,7 @@ pl_cobs_result_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte)
     return previous == CODE_FULL ? PL_COBS_PENDING : append(dec, 0u);
 }
 
-pl_cobs_result_t pl_cobs_decoder_write(pl_cobs_decoder_t *dec, const void *src, size_t len,
+pl_cobs_status_t pl_cobs_decoder_write(pl_cobs_decoder_t *dec, const void *src, size_t len,
                                        size_t *used)
 {
     assert(dec != NULL);
@@ -177,18 +177,18 @@ pl_cobs_result_t pl_cobs_decoder_write(pl_cobs_decoder_t *dec, const void *src, 
     assert(used != NULL);
 
     const uint8_t   *bytes = (const uint8_t *)src;
-    pl_cobs_result_t result = PL_COBS_PENDING;
+    pl_cobs_status_t status = PL_COBS_PENDING;
     size_t           i = 0u;
 
-    while (i < len && result == PL_COBS_PENDING) {
-        result = pl_cobs_decoder_put(dec, bytes[i]);
+    while (i < len && status == PL_COBS_PENDING) {
+        status = pl_cobs_decoder_put(dec, bytes[i]);
         ++i;
     }
     *used = i;
-    return result;
+    return status;
 }
 
-pl_cobs_result_t pl_cobs_decode(void *dst, size_t size, const void *src, size_t len,
+pl_cobs_status_t pl_cobs_decode(void *dst, size_t size, const void *src, size_t len,
                                 size_t *decoded)
 {
     assert(src != NULL || len == 0u);

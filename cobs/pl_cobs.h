@@ -46,15 +46,15 @@ extern "C" {
  *
  * @param len  Size of the message in bytes.
  */
-#define PL_COBS_ENCODED_MAX(len) ((len) + ((len) + 253u) / 254u + ((len) == 0u ? 1u : 0u))
+#define PL_COBS_ENCODED_SIZE(len) ((len) + ((len) + 253u) / 254u + ((len) == 0u ? 1u : 0u))
 
-/** @brief Result of a decoder function. Errors are negative. */
+/** @brief Status codes of the decoder functions. Errors are negative. */
 typedef enum {
     PL_COBS_OK = 0,             /**< Message complete. */
     PL_COBS_PENDING = 1,        /**< All input used, no message completed. */
     PL_COBS_ERR_MALFORMED = -1, /**< Not a valid encoding. */
     PL_COBS_ERR_OVERFLOW = -2,  /**< The message is larger than the buffer. */
-} pl_cobs_result_t;
+} pl_cobs_status_t;
 
 /** @name Complete messages */
 /** @{ */
@@ -63,10 +63,10 @@ typedef enum {
  * @brief Encodes a message.
  *
  * The delimiter is not written. The message may be located in the destination buffer if it starts
- * at least PL_COBS_ENCODED_MAX(len) - len bytes after @p dst. Otherwise the buffers must not
+ * at least PL_COBS_ENCODED_SIZE(len) - len bytes after @p dst. Otherwise the buffers must not
  * overlap.
  *
- * @param dst   Destination. PL_COBS_ENCODED_MAX(len) bytes are always sufficient.
+ * @param dst   Destination. PL_COBS_ENCODED_SIZE(len) bytes are always sufficient.
  * @param size  Size of the destination in bytes.
  * @param src   Message. May be NULL if @p len is 0.
  * @param len   Size of the message in bytes.
@@ -88,7 +88,7 @@ size_t pl_cobs_encode(void *dst, size_t size, const void *src, size_t len);
  *                                0x00 or is empty.
  * @retval PL_COBS_ERR_OVERFLOW   The message is larger than the destination.
  */
-pl_cobs_result_t pl_cobs_decode(void *dst, size_t size, const void *src, size_t len,
+pl_cobs_status_t pl_cobs_decode(void *dst, size_t size, const void *src, size_t len,
                                 size_t *decoded);
 
 /** @} */
@@ -182,7 +182,7 @@ void pl_cobs_decoder_init(pl_cobs_decoder_t *dec, void *buf, size_t size);
 /**
  * @brief Decodes a byte of the stream.
  *
- * Every message leads to one result other than PL_COBS_PENDING.
+ * Every message leads to one status other than PL_COBS_PENDING.
  *
  * @param dec   Decoder instance.
  * @param byte  Next byte.
@@ -194,23 +194,23 @@ void pl_cobs_decoder_init(pl_cobs_decoder_t *dec, void *buf, size_t size);
  * @retval PL_COBS_ERR_OVERFLOW   The message is larger than the buffer. Reported when the buffer is
  *                                exceeded; the remaining bytes of the message are discarded.
  */
-pl_cobs_result_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte);
+pl_cobs_status_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte);
 
 /**
- * @brief Decodes a block of the stream, up to the first result other than PL_COBS_PENDING.
+ * @brief Decodes a block of the stream, up to the first status other than PL_COBS_PENDING.
  *
  * To decode a block completely, repeat the call with the remaining input until it returns
  * PL_COBS_PENDING:
  *
  * @code
  * do {
- *     result = pl_cobs_decoder_write(&dec, src, len, &used);
+ *     status = pl_cobs_decoder_write(&dec, src, len, &used);
  *     src += used;
  *     len -= used;
- *     if (result == PL_COBS_OK) {
+ *     if (status == PL_COBS_OK) {
  *         process(buf, pl_cobs_decoder_len(&dec));
  *     }
- * } while (result != PL_COBS_PENDING);
+ * } while (status != PL_COBS_PENDING);
  * @endcode
  *
  * @param dec   Decoder instance.
@@ -219,14 +219,14 @@ pl_cobs_result_t pl_cobs_decoder_put(pl_cobs_decoder_t *dec, uint8_t byte);
  * @param used  Number of input bytes decoded.
  * @return See pl_cobs_decoder_put(). PL_COBS_PENDING if the input was used completely.
  */
-pl_cobs_result_t pl_cobs_decoder_write(pl_cobs_decoder_t *dec, const void *src, size_t len,
+pl_cobs_status_t pl_cobs_decoder_write(pl_cobs_decoder_t *dec, const void *src, size_t len,
                                        size_t *used);
 
 /**
  * @brief Returns the size of the message reported by the last PL_COBS_OK.
  *
  * @param dec  Decoder instance.
- * @return Size in bytes. Not specified after any other result.
+ * @return Size in bytes. Not specified after any other status.
  */
 size_t pl_cobs_decoder_len(const pl_cobs_decoder_t *dec);
 
